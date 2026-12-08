@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Questionnaires à saisir – PFE STATS</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  // ⬇⬇⬇ COLLEZ ICI l'URL de votre script Google (elle se termine par /exec) ⬇⬇⬇
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyhQisJPmS_M01aamgyCwXqfq3cGVq63gmCj46s_0Hfi5PWJrZQnjSx9uDiQmIsqawuQA/exec';
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4fb,#14111c);--card:light-dark(#fff,#1f1a2b);--ink:light-dark(#1b1626,#efeaf8);--mute:light-dark(#625b72,#a9a1bb);--vio:#673ab7;--line:light-dark(#e3ddef,#332b44);--amb:#f2a516;--red:light-dark(#c62828,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--vio);color:#fff;padding-bottom:clamp(36px,5vw,52px)}
+.top h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:800;text-wrap:balance}
+.top p{margin:8px 0 0;opacity:.88;font-size:17px}
+.count{display:inline-block;margin-top:14px;background:rgba(255,255,255,.16);border-radius:99px;padding:4px 14px;font-weight:600;font-size:14px}
+
+.admin{display:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:-28px;box-shadow:0 8px 24px rgba(40,20,80,.08)}
+.admin.on{display:block}
+.admin h2{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:12px;align-items:end}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+input{width:100%;height:46px;font-size:16px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus{border-color:var(--vio)}
+.btn{height:46px;min-width:44px;padding:0 20px;border:0;border-radius:10px;background:var(--vio);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:brightness(1.1)}.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px 4px;min-height:44px}
+.msg{margin:10px 0 0;font-size:14px;min-height:1.2em;color:var(--red)}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr)}.btn{width:100%}}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 2px 0 var(--line);animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.pin{position:absolute;top:-7px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--amb);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.head{display:flex;gap:12px;align-items:flex-start;padding-right:36px}
+.ico{flex:none;width:44px;height:44px;border-radius:12px;background:light-dark(#ede7f6,#2d2340);display:grid;place-items:center}
+.card h3{margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.date{font-size:13px;color:var(--mute)}
+.go{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:12px;background:var(--vio);color:#fff;text-decoration:none;font-weight:700;margin-top:auto}
+.go:hover{filter:brightness(1.1)}
+.del{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer;display:none;place-items:center}
+.del:hover{background:light-dark(#fdecea,#3a1f24);color:var(--red)}
+.is-admin .del{display:grid}
+.confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;font-weight:600}
+.confirm button{height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.confirm .yes{background:var(--red);border-color:var(--red);color:#fff}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+footer{text-align:center;padding:8px 16px 32px}
+
+.dlg{position:fixed;inset:0;background:rgba(20,10,40,.45);display:none;place-items:center;padding:16px;z-index:9}
+.dlg.on{display:grid}
+.dlg form{background:var(--card);border-radius:16px;padding:22px;width:min(100%,380px)}
+.dlg h2{margin:0 0 12px;font-size:20px}
+.dlg .acts{display:flex;gap:10px;margin-top:14px}
+.dlg .acts .btn{flex:1}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:12px;display:flex;gap:12px;align-items:center;transition:transform .25s;max-width:calc(100vw - 32px);z-index:5}
+.toast.on{transform:translate(-50%,0)}
+.toast button{height:40px;padding:0 14px;border:0;border-radius:8px;background:var(--amb);color:#1b1626;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>Questionnaires à saisir</h1>
+  <p>Cliquez sur <b>Saisie de données</b> pour ouvrir le questionnaire en ligne.</p>
+  <span class="count" id="count">Chargement…</span>
+</div></header>
+
+<section class="band" style="padding-top:0;padding-bottom:0"><div class="wrap">
+  <form class="admin" id="admin" autocomplete="off">
+    <h2>Ajouter un questionnaire <button type="button" class="link" id="logout">Quitter l'espace responsable</button></h2>
+    <div class="row">
+      <div><label for="fName">Nom du questionnaire</label><input id="fName" maxlength="120" placeholder="Ex. Enquête satisfaction patients"></div>
+      <div><label for="fUrl">Lien Google Forms</label><input id="fUrl" type="url" placeholder="https://forms.gle/…"></div>
+      <button class="btn" id="addBtn" type="submit">Ajouter</button>
+    </div>
+    <p class="msg" id="msg"></p>
+  </form>
+</div></section>
+
+<main class="band"><div class="wrap"><div class="grid" id="grid"></div></div></main>
+<footer><button class="link" id="openLogin" type="button">Espace responsable</button></footer>
+
+<div class="dlg" id="dlg"><form id="loginForm">
+  <h2>Espace responsable</h2>
+  <label for="pwd">Mot de passe</label>
+  <input id="pwd" type="password" autocomplete="current-password">
+  <p class="msg" id="loginMsg"></p>
+  <div class="acts"><button type="button" class="btn ghost" id="cancelLogin">Annuler</button><button class="btn" id="loginBtn">Entrer</button></div>
+</form></div>
+
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="undo" type="button">Annuler</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const grid=$('grid'),count=$('count'),admin=$('admin'),msg=$('msg');
+const ICON='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="#673ab7"/><rect x="8" y="2" width="8" height="3" rx="1" fill="#f2a516"/><circle cx="9" cy="10" r="1.2" fill="#fff"/><rect x="11.5" y="9.3" width="5" height="1.4" rx=".7" fill="#fff"/><circle cx="9" cy="14" r="1.2" fill="#fff"/><rect x="11.5" y="13.3" width="5" height="1.4" rx=".7" fill="#fff"/></svg>';
+const BIN='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12M10 7V5h4v2M8 7l1 12h6l1-12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let items=[],pwd='',confirming=null,lastDeleted=null,toastTimer=null,busy=false;
+try{pwd=sessionStorage.getItem('pfe_pwd')||''}catch(e){}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//i.test(u)?u:'#';
+const fmt=ms=>ms?new Date(ms).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+
+async function api(body){
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,password:pwd})});
+  return r.json();
+}
+async function load(){
+  if(busy)return;
+  try{const r=await fetch(API_URL+'?t='+Date.now());const d=await r.json();if(d.ok){items=d.items;render()}}
+  catch(e){if(!items.length)count.textContent='Impossible de charger la liste'}
+}
+
+function setAdmin(on){admin.classList.toggle('on',on);document.body.classList.toggle('is-admin',on);$('openLogin').hidden=on;render()}
+
+function render(){
+  count.textContent=items.length===0?'Aucun questionnaire en cours':items.length===1?'1 questionnaire en cours':items.length+' questionnaires en cours';
+  const isAdmin=document.body.classList.contains('is-admin');
+  if(!items.length){grid.innerHTML='<div class="empty"><b>Aucun questionnaire pour le moment</b>'+(isAdmin?'Ajoutez-en un avec le formulaire ci-dessus.':'Revenez plus tard : votre responsable ajoutera les questionnaires ici.')+'</div>';return}
+  grid.innerHTML=items.map(it=>{
+    const conf=confirming===it.id;
+    return '<article class="card" data-id="'+esc(it.id)+'"><span class="pin"></span>'+
+      '<div class="head"><div class="ico">'+ICON+'</div><div><h3>'+esc(it.name)+'</h3><div class="date">Ajouté le '+esc(fmt(it.createdAt))+'</div></div></div>'+
+      (conf?'<div class="confirm">Saisie terminée ? Supprimer cette fiche&nbsp;: <button class="yes" data-act="yes">Supprimer</button><button data-act="no">Garder</button></div>'
+           :'<a class="go" href="'+esc(safeUrl(it.url))+'" target="_blank" rel="noopener">Saisie de données →</a><button class="del" data-act="ask" aria-label="Supprimer '+esc(it.name)+'" title="Supprimer">'+BIN+'</button>')+
+      '</article>'}).join('');
+}
+
+grid.addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-act]');if(!b||!pwd)return;
+  const id=b.closest('.card').dataset.id,act=b.dataset.act;
+  if(act==='ask'){confirming=id;render();return}
+  if(act==='no'){confirming=null;render();return}
+  if(act==='yes'){
+    const it=items.find(x=>x.id===id);confirming=null;busy=true;
+    items=items.filter(x=>x.id!==id);render();
+    try{const d=await api({action:'delete',id});if(!d.ok)throw 0;items=d.items;render();lastDeleted=it;showToast('« '+it.name+' » supprimé')}
+    catch(err){showMsg('Suppression impossible. Réessayez.');busy=false;load()}
+    busy=false;
+  }
+});
+
+function showToast(t){$('toastTxt').textContent=t;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('on');lastDeleted=null},7000)}
+$('undo').addEventListener('click',async()=>{
+  if(!lastDeleted)return;const it=lastDeleted;lastDeleted=null;$('toast').classList.remove('on');
+  try{const d=await api({action:'add',name:it.name,url:it.url});if(d.ok){items=d.items;render()}}catch(e){showMsg('Restauration impossible.')}
+});
+function showMsg(t){msg.textContent=t;setTimeout(()=>{if(msg.textContent===t)msg.textContent=''},6000)}
+
+admin.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('fName').value.trim(),url=$('fUrl').value.trim();
+  if(!name){showMsg('Indiquez un nom.');return}
+  if(!/^https:\/\//i.test(url)){showMsg('Le lien doit commencer par https://');return}
+  const btn=$('addBtn');btn.disabled=true;btn.textContent='Ajout…';
+  try{const d=await api({action:'add',name,url});if(!d.ok)throw 0;items=d.items;render();$('fName').value='';$('fUrl').value='';$('fName').focus();
+    if(!/(docs\.google\.com\/forms|forms\.gle)/i.test(url))showMsg('Ajouté, mais ce lien ne ressemble pas à un Google Forms : vérifiez-le.')}
+  catch(err){showMsg('Ajout impossible. Vérifiez votre connexion.')}
+  btn.disabled=false;btn.textContent='Ajouter';
+});
+
+const dlg=$('dlg');
+$('openLogin').addEventListener('click',()=>{dlg.classList.add('on');$('pwd').value='';$('loginMsg').textContent='';$('pwd').focus()});
+$('cancelLogin').addEventListener('click',()=>dlg.classList.remove('on'));
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();const p=$('pwd').value;if(!p)return;
+  $('loginBtn').disabled=true;
+  try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'check',password:p})});const d=await r.json();
+    if(d.ok){pwd=p;try{sessionStorage.setItem('pfe_pwd',p)}catch(e){}dlg.classList.remove('on');setAdmin(true)}
+    else $('loginMsg').textContent='Mot de passe incorrect.'}
+  catch(err){$('loginMsg').textContent='Connexion impossible.'}
+  $('loginBtn').disabled=false;
+});
+$('logout').addEventListener('click',()=>{pwd='';try{sessionStorage.removeItem('pfe_pwd')}catch(e){}setAdmin(false)});
+
+if(!/^https:\/\/script\.google\.com\//.test(API_URL)){count.textContent='Site pas encore relié à Google Sheets';render()}
+else{setAdmin(!!pwd);load();setInterval(load,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}
+}
+</script>
+</body>
+</html>
