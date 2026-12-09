@@ -65,9 +65,17 @@ input:focus{border-color:var(--vio)}
 .is-admin .tools{display:flex}
 .edit{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--vio);color:var(--vio);text-decoration:none;font-weight:700;font-size:14px}
 :root .edit{color:light-dark(#673ab7,#c5aef0);border-color:light-dark(#673ab7,#8f6bd1)}
-.lim{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--mute)}
-.lim input{width:84px;height:40px;font-size:16px}
-.lim button{height:40px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.edit2{height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:700;font-size:14px}
+.edit2:hover{border-color:var(--vio)}
+.ebox{display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+.ebox label{font-size:13px;margin-bottom:2px}
+.ebox input{height:42px;background:var(--card)}
+.emsg{margin:0;font-size:13px;color:var(--red);min-height:0}
+.emsg:empty{display:none}
+.eacts{display:flex;gap:8px}
+.eacts button{flex:1;height:42px;border-radius:10px;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.eacts .save{background:var(--vio);border-color:var(--vio);color:#fff}
+.eacts button:disabled{opacity:.6;cursor:default}
 .del{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer;display:none;place-items:center}
 .del:hover{background:light-dark(#fdecea,#3a1f24);color:var(--red)}
 .is-admin .del{display:grid}
@@ -86,6 +94,7 @@ footer{text-align:center;padding:8px 16px 32px}
 .dlg .acts .btn{flex:1}
 .ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:12px;display:flex;gap:12px;align-items:center;transition:transform .25s;max-width:calc(100vw - 32px);z-index:5}
+.toast:not(.on){visibility:hidden;transition:transform .25s,visibility 0s .25s}
 .toast.on{transform:translate(-50%,0)}
 .toast button{height:40px;padding:0 14px;border:0;border-radius:8px;background:var(--amb);color:#1b1626;font-weight:700;cursor:pointer}
 </style>
@@ -131,7 +140,7 @@ const grid=$('grid'),count=$('count'),admin=$('admin'),msg=$('msg');
 const ICON='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="#673ab7"/><rect x="8" y="2" width="8" height="3" rx="1" fill="#f2a516"/><circle cx="9" cy="10" r="1.2" fill="#fff"/><rect x="11.5" y="9.3" width="5" height="1.4" rx=".7" fill="#fff"/><circle cx="9" cy="14" r="1.2" fill="#fff"/><rect x="11.5" y="13.3" width="5" height="1.4" rx=".7" fill="#fff"/></svg>';
 const CHECK='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const BIN='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12M10 7V5h4v2M8 7l1 12h6l1-12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-let items=[],pwd='',confirming=null,lastDeleted=null,toastTimer=null,busy=false;
+let items=[],pwd='',confirming=null,editing=null,lastDeleted=null,toastTimer=null,busy=false;
 try{pwd=sessionStorage.getItem('pfe_pwd')||''}catch(e){}
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -154,7 +163,7 @@ async function load(){
 }
 
 function setAdmin(on){admin.classList.toggle('on',on);document.body.classList.toggle('is-admin',on);$('openLogin').hidden=on;render()}
-function logout(){pwd='';try{sessionStorage.removeItem('pfe_pwd')}catch(e){}setAdmin(false)}
+function logout(){editing=null;pwd='';try{sessionStorage.removeItem('pfe_pwd')}catch(e){}setAdmin(false)}
 
 function progress(it){
   if(!it.limit)return typeof it.count==='number'?'<div class="prog"><div class="nums"><span><b>'+it.count+'</b> réponses</span></div></div>':'';
@@ -163,12 +172,11 @@ function progress(it){
   return '<div class="prog"><div class="nums"><span><b>'+(c===null?'–':c)+'</b> / '+it.limit+' réponses</span><span>'+pct+'%</span></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
 }
 
-function render(){
+function render(force){
+  if(editing&&!force&&items.some(x=>x.id===editing))return;
   const left=items.filter(x=>!isDone(x)).length;
   count.textContent=items.length===0?'Aucun questionnaire en cours':left+' en cours · '+(items.length-left)+' terminé'+(items.length-left>1?'s':'');
   if(!items.length){grid.innerHTML='<div class="empty"><b>Aucun questionnaire pour le moment</b>'+(isAdmin()?'Ajoutez-en un avec le formulaire ci-dessus.':'Revenez plus tard : votre responsable ajoutera les questionnaires ici.')+'</div>';return}
-  const focused=document.activeElement&&document.activeElement.dataset.limit;
-  if(focused)return;
   grid.innerHTML=items.map(it=>{
     const conf=confirming===it.id,done=isDone(it);
     return '<article class="card'+(done?' done':'')+'" data-id="'+esc(it.id)+'"><span class="pin"></span>'+
@@ -177,22 +185,35 @@ function render(){
       (conf?'<div class="confirm">Supprimer cette fiche&nbsp;? <button class="yes" data-act="yes">Supprimer</button><button data-act="no">Garder</button></div>'
            :(done?'<span class="go ok">Objectif atteint ✓</span>':'<a class="go" href="'+esc(safeUrl(it.url))+'" target="_blank" rel="noopener">Saisie de données →</a>')+
             '<button class="del" data-act="ask" aria-label="Supprimer '+esc(it.name)+'" title="Supprimer">'+BIN+'</button>')+
-      (isAdmin()?'<div class="tools">'+(it.editUrl?'<a class="edit" href="'+esc(safeUrl(it.editUrl))+'" target="_blank" rel="noopener">✏️ Modifier le questionnaire</a>':'')+
-        '<span class="lim"><label for="l_'+esc(it.id)+'" style="margin:0">Limite</label><input id="l_'+esc(it.id)+'" data-limit="1" type="number" min="1" inputmode="numeric" value="'+(it.limit||'')+'"><button data-act="lim">OK</button></span></div>':'')+
+      (!isAdmin()?'':editing===it.id?
+        '<div class="ebox"><div><label for="en_'+esc(it.id)+'">Nom</label><input id="en_'+esc(it.id)+'" data-f="name" maxlength="120" value="'+esc(it.name)+'"></div>'+
+        '<div><label for="eu_'+esc(it.id)+'">Lien de modification du Google Forms</label><input id="eu_'+esc(it.id)+'" data-f="editUrl" type="url" value="'+esc(it.editUrl||'')+'" placeholder="https://docs.google.com/forms/d/…/edit"></div>'+
+        '<div><label for="el_'+esc(it.id)+'">Limite de réponses</label><input id="el_'+esc(it.id)+'" data-f="limit" type="number" min="1" inputmode="numeric" value="'+(it.limit||'')+'"></div>'+
+        '<p class="emsg" role="alert"></p><div class="eacts"><button class="ghost2" data-act="cancel">Annuler</button><button class="save" data-act="save">Enregistrer</button></div></div>'
+       :'<div class="tools">'+(it.editUrl?'<a class="edit" href="'+esc(safeUrl(it.editUrl))+'" target="_blank" rel="noopener">✏️ Modifier le questionnaire</a>':'')+
+        '<button class="edit2" data-act="edit">Modifier la fiche</button></div>')+
       '</article>'}).join('');
 }
 
 grid.addEventListener('click',async e=>{
   const b=e.target.closest('button[data-act]');if(!b||!pwd)return;
   const card=b.closest('.card'),id=card.dataset.id,act=b.dataset.act;
-  if(act==='ask'){confirming=id;render();return}
+  if(act==='ask'){confirming=id;editing=null;render(true);return}
   if(act==='no'){confirming=null;render();return}
-  if(act==='lim'){
-    const v=Math.floor(Number(card.querySelector('input[data-limit]').value)||0);
-    if(v<1){showMsg('Indiquez une limite d\'au moins 1.');return}
-    b.disabled=true;busy=true;
-    try{const d=await post({action:'limit',id,limit:v});if(!d.ok)throw 0;document.activeElement.blur();items=d.items;busy=false;render()}
-    catch(err){showMsg('Modification impossible.');b.disabled=false}
+  if(act==='edit'){editing=id;confirming=null;render(true);const f=grid.querySelector('[data-id="'+CSS.escape(id)+'"] input');if(f)f.focus();return}
+  if(act==='cancel'){editing=null;render(true);return}
+  if(act==='save'){
+    const g=f=>card.querySelector('[data-f="'+f+'"]').value.trim(),em=card.querySelector('.emsg');
+    const name=g('name'),editUrl=g('editUrl'),limit=Math.floor(Number(g('limit'))||0);
+    if(!name){em.textContent='Indiquez un nom.';return}
+    if(editUrl&&!/^https:\/\/docs\.google\.com\/forms\/d\/(?!e\/)/i.test(editUrl)){em.textContent='Collez le lien de MODIFICATION (…/edit), pas le lien de réponse.';return}
+    if(limit<1){em.textContent='Indiquez une limite d\'au moins 1.';return}
+    b.disabled=true;b.textContent='Enregistrement…';busy=true;
+    try{const d=await post({action:'update',id,name,editUrl,limit});
+      if(d.error==='formulaire'){em.textContent='Formulaire introuvable : vérifiez le lien et qu\'il appartient à votre compte Google.';b.disabled=false;b.textContent='Enregistrer'}
+      else if(!d.ok)throw 0;
+      else{editing=null;items=d.items;busy=false;render(true)}}
+    catch(err){em.textContent='Enregistrement impossible. Réessayez.';b.disabled=false;b.textContent='Enregistrer'}
     busy=false;return;
   }
   if(act==='yes'){
@@ -203,7 +224,11 @@ grid.addEventListener('click',async e=>{
     busy=false;
   }
 });
-grid.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.limit){e.preventDefault();e.target.closest('.card').querySelector('[data-act=lim]').click()}});
+grid.addEventListener('keydown',e=>{
+  if(!e.target.dataset.f)return;
+  if(e.key==='Enter'){e.preventDefault();e.target.closest('.card').querySelector('[data-act=save]').click()}
+  if(e.key==='Escape'){editing=null;render(true)}
+});
 
 function showToast(t){$('toastTxt').textContent=t;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('on');lastDeleted=null},7000)}
 $('undo').addEventListener('click',async()=>{
