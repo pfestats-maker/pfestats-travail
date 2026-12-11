@@ -83,6 +83,17 @@ input:focus{border-color:var(--vio)}
 .eacts button{flex:1;height:42px;border-radius:10px;font-weight:700;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
 .eacts .save{background:var(--vio);border-color:var(--vio);color:#fff}
 .eacts button:disabled{opacity:.6;cursor:default}
+.arch{margin-top:clamp(32px,5vw,56px);padding:20px;border:2px dashed var(--line);border-radius:18px;background:light-dark(#fbfaff,#191522)}
+.arch h2{margin:0;font-size:20px;display:flex;align-items:center;gap:8px}
+.arch h2 span{font-size:14px;font-weight:700;color:#fff;background:var(--vio);border-radius:99px;padding:1px 10px}
+.arch .hint{margin:6px 0 16px}
+.card.archived{background:var(--card);border-style:dashed;box-shadow:none}
+.card.archived .pin{background:var(--mute)}
+.card.archived .bar i{background:var(--mute)}
+.card.archived .ico{background:light-dark(#eceaf0,#2a2733)}
+.badge{display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;background:light-dark(#eceaf0,#2a2733);color:var(--mute);font-weight:700;margin-top:auto}
+.move{height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:700;font-size:14px}
+.move:hover{border-color:var(--vio)}
 .del{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);cursor:pointer;display:none;place-items:center}
 .del:hover{background:light-dark(#fdecea,#3a1f24);color:var(--red)}
 .is-admin .del{display:grid}
@@ -132,7 +143,13 @@ footer{text-align:center;padding:8px 16px 32px}
   </form>
 </div></section>
 
-<main class="band"><div class="wrap"><div class="grid" id="grid"></div></div></main>
+<main class="band" id="main"><div class="wrap"><div class="grid" id="grid"></div>
+  <section class="arch" id="arch" hidden>
+    <h2>📁 Bases récupérées <span id="archN"></span></h2>
+    <p class="hint">Questionnaires dont vous avez déjà récupéré la base de données. Ce dossier n'est visible que dans l'espace responsable : les employés ne voient pas ces fiches.</p>
+    <div class="grid" id="archGrid"></div>
+  </section>
+</div></main>
 <footer><button class="link" id="openLogin" type="button">Espace responsable</button></footer>
 
 <div class="dlg" id="dlg"><form id="loginForm">
@@ -184,35 +201,46 @@ function progress(it){
   return '<div class="prog"><div class="nums"><span><b>'+(c===null?'–':c)+'</b> / '+it.limit+' réponses</span><span>'+pct+'%</span></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
 }
 
-function render(force){
-  if(editing&&!force&&items.some(x=>x.id===editing))return;
-  const left=items.filter(x=>!isDone(x)).length;
-  count.textContent=items.length===0?'Aucun questionnaire en cours':left+' en cours · '+(items.length-left)+' terminé'+(items.length-left>1?'s':'');
-  if(!items.length){grid.innerHTML='<div class="empty"><b>Aucun questionnaire pour le moment</b>'+(isAdmin()?'Ajoutez-en un avec le formulaire ci-dessus.':'Revenez plus tard : votre responsable ajoutera les questionnaires ici.')+'</div>';return}
-  grid.innerHTML=items.map(it=>{
-    const conf=confirming===it.id,done=isDone(it);
-    return '<article class="card'+(done?' done':'')+'" data-id="'+esc(it.id)+'"><span class="pin"></span>'+
-      '<div class="head"><div class="ico">'+(done?CHECK:ICON)+'</div><div><h3>'+esc(it.name)+'</h3><div class="date">Ajouté le '+esc(fmt(it.createdAt))+'</div></div></div>'+
-      progress(it)+
-      (conf?'<div class="confirm">Supprimer cette fiche&nbsp;? <button class="yes" data-act="yes">Supprimer</button><button data-act="no">Garder</button></div>'
-           :(done?'<span class="go ok">Objectif atteint ✓</span>':'<a class="go" href="'+esc(safeUrl(it.url))+'" target="_blank" rel="noopener">Saisie de données →</a>')+
-            '<button class="del" data-act="ask" aria-label="Supprimer '+esc(it.name)+'" title="Supprimer">'+BIN+'</button>')+
-      (!isAdmin()?'':editing===it.id?
-        '<div class="ebox"><div><label for="en_'+esc(it.id)+'">Nom</label><input id="en_'+esc(it.id)+'" data-f="name" maxlength="120" value="'+esc(it.name)+'"></div>'+
-        '<div><label for="eu_'+esc(it.id)+'">Lien de modification du Google Forms</label><input id="eu_'+esc(it.id)+'" data-f="editUrl" type="url" value="'+esc(it.editUrl||'')+'" placeholder="https://docs.google.com/forms/d/…/edit"></div>'+
-        '<div><label for="el_'+esc(it.id)+'">Limite de réponses</label><input id="el_'+esc(it.id)+'" data-f="limit" type="number" min="1" inputmode="numeric" value="'+(it.limit||'')+'"></div>'+
-        '<p class="emsg" role="alert"></p><div class="eacts"><button class="ghost2" data-act="cancel">Annuler</button><button class="save" data-act="save">Enregistrer</button></div></div>'
-       :'<div class="tools">'+(it.editUrl?'<a class="edit" href="'+esc(safeUrl(it.editUrl))+'" target="_blank" rel="noopener">✏️ Modifier le questionnaire</a>':'')+
-        '<button class="edit2" data-act="edit">Modifier la fiche</button></div>')+
-      '</article>'}).join('');
+const FOLDER='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#8a849a"/></svg>';
+function card(it){
+  const conf=confirming===it.id,arc=!!it.archived,done=!arc&&isDone(it);
+  return '<article class="card'+(done?' done':'')+(arc?' archived':'')+'" data-id="'+esc(it.id)+'"><span class="pin"></span>'+
+    '<div class="head"><div class="ico">'+(arc?FOLDER:done?CHECK:ICON)+'</div><div><h3>'+esc(it.name)+'</h3><div class="date">Ajouté le '+esc(fmt(it.createdAt))+'</div></div></div>'+
+    progress(it)+
+    (conf?'<div class="confirm">Supprimer cette fiche&nbsp;? <button class="yes" data-act="yes">Supprimer</button><button data-act="no">Garder</button></div>'
+         :(arc?'<span class="badge">Base récupérée</span>':done?'<span class="go ok">Objectif atteint ✓</span>':'<a class="go" href="'+esc(safeUrl(it.url))+'" target="_blank" rel="noopener">Saisie de données →</a>')+
+          '<button class="del" data-act="ask" aria-label="Supprimer '+esc(it.name)+'" title="Supprimer">'+BIN+'</button>')+
+    (!isAdmin()?'':editing===it.id?
+      '<div class="ebox"><div><label for="en_'+esc(it.id)+'">Nom</label><input id="en_'+esc(it.id)+'" data-f="name" maxlength="120" value="'+esc(it.name)+'"></div>'+
+      '<div><label for="eu_'+esc(it.id)+'">Lien de modification du Google Forms</label><input id="eu_'+esc(it.id)+'" data-f="editUrl" type="url" value="'+esc(it.editUrl||'')+'" placeholder="https://docs.google.com/forms/d/…/edit"></div>'+
+      '<div><label for="el_'+esc(it.id)+'">Limite de réponses</label><input id="el_'+esc(it.id)+'" data-f="limit" type="number" min="1" inputmode="numeric" value="'+(it.limit||'')+'"></div>'+
+      '<p class="emsg" role="alert"></p><div class="eacts"><button class="ghost2" data-act="cancel">Annuler</button><button class="save" data-act="save">Enregistrer</button></div></div>'
+     :'<div class="tools">'+(it.editUrl?'<a class="edit" href="'+esc(safeUrl(it.editUrl))+'" target="_blank" rel="noopener">✏️ Modifier le questionnaire</a>':'')+
+      (arc?'<button class="move" data-act="unarch">↩ Remettre sur le site</button>'
+          :'<button class="edit2" data-act="edit">Modifier la fiche</button><button class="move" data-act="arch">📁 Ranger dans le dossier</button>')+'</div>')+
+    '</article>';
 }
 
-grid.addEventListener('click',async e=>{
+function render(force){
+  if(editing&&!force&&items.some(x=>x.id===editing))return;
+  const act=items.filter(x=>!x.archived),arc=items.filter(x=>x.archived);
+  const left=act.filter(x=>!isDone(x)).length;
+  count.textContent=act.length===0?'Aucun questionnaire en cours':left+' en cours · '+(act.length-left)+' terminé'+(act.length-left>1?'s':'');
+  grid.innerHTML=act.length?act.map(card).join(''):'<div class="empty"><b>Aucun questionnaire pour le moment</b>'+(isAdmin()?'Ajoutez-en un avec le formulaire ci-dessus.':'Revenez plus tard : votre responsable ajoutera les questionnaires ici.')+'</div>';
+  const showArch=isAdmin();
+  $('arch').hidden=!showArch;
+  if(showArch){
+    $('archN').textContent=arc.length;
+    $('archGrid').innerHTML=arc.length?arc.map(card).join(''):'<div class="empty" style="padding:24px 16px"><b>Dossier vide</b>Cliquez sur « 📁 Ranger dans le dossier » sous une fiche quand vous avez récupéré sa base de données.</div>';
+  }else $('archGrid').innerHTML='';
+}
+
+$('main').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-act]');if(!b||!pwd)return;
   const card=b.closest('.card'),id=card.dataset.id,act=b.dataset.act;
   if(act==='ask'){confirming=id;editing=null;render(true);return}
   if(act==='no'){confirming=null;render();return}
-  if(act==='edit'){editing=id;confirming=null;render(true);const f=grid.querySelector('[data-id="'+CSS.escape(id)+'"] input');if(f)f.focus();return}
+  if(act==='edit'){editing=id;confirming=null;render(true);const f=document.querySelector('[data-id="'+CSS.escape(id)+'"] input');if(f)f.focus();return}
   if(act==='cancel'){editing=null;render(true);return}
   if(act==='save'){
     const g=f=>card.querySelector('[data-f="'+f+'"]').value.trim(),em=card.querySelector('.emsg');
@@ -228,6 +256,15 @@ grid.addEventListener('click',async e=>{
     catch(err){em.textContent='Enregistrement impossible. Réessayez.';b.disabled=false;b.textContent='Enregistrer'}
     busy=false;return;
   }
+  if(act==='arch'||act==='unarch'){
+    const it=items.find(x=>x.id===id);if(!it)return;
+    const val=act==='arch';busy=true;b.disabled=true;
+    it.archived=val;render(true);
+    try{const d=await post({action:'archive',id,value:val});if(!d.ok)throw 0;items=d.items;busy=false;render(true);
+      showToast(val?'« '+it.name+' » rangé dans le dossier':'« '+it.name+' » remis sur le site',false)}
+    catch(err){it.archived=!val;busy=false;render(true);showMsg('Action impossible. Réessayez.')}
+    busy=false;return;
+  }
   if(act==='yes'){
     const it=items.find(x=>x.id===id);confirming=null;busy=true;
     items=items.filter(x=>x.id!==id);render();
@@ -236,13 +273,13 @@ grid.addEventListener('click',async e=>{
     busy=false;
   }
 });
-grid.addEventListener('keydown',e=>{
+$('main').addEventListener('keydown',e=>{
   if(!e.target.dataset.f)return;
   if(e.key==='Enter'){e.preventDefault();e.target.closest('.card').querySelector('[data-act=save]').click()}
   if(e.key==='Escape'){editing=null;render(true)}
 });
 
-function showToast(t){$('toastTxt').textContent=t;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('on');lastDeleted=null},7000)}
+function showToast(t,undo=true){if(!undo)lastDeleted=null;$('undo').hidden=!undo;$('toastTxt').textContent=t;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').classList.remove('on');lastDeleted=null},7000)}
 $('undo').addEventListener('click',async()=>{
   if(!lastDeleted)return;const it=lastDeleted;lastDeleted=null;$('toast').classList.remove('on');
   try{const d=await post({action:'add',editUrl:it.editUrl,name:it.name,limit:it.limit});if(d.ok){items=d.items;render()}}catch(e){showMsg('Restauration impossible.')}
